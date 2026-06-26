@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Travel Money Control • AutomaDicas</title>
+    
+    <!-- CONFIGURAÇÕES PWA (APP NATIVO) -->
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="TMC AutomaDicas">
+    
+    <!-- MANIFESTO DO APP (INLINE) -->
+    <link rel="manifest" href='data:application/manifest+json;utf8,{"name":"Travel Money Control","short_name":"TMC AutomaDicas","start_url":".","display":"standalone","background_color":"#0f172a","theme_color":"#06b6d4","icons":[{"src":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIwIiBmaWxsPSIjMGYxNzJhIi8+PHRleHQgeD0iNTAiIHk9IjYwIiBmb250LXNpemU9IjQwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjMDZiNmQ0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5BRDwvdGV4dD48L3N2Zz4=","sizes":"192x192 512x512","type":"image/svg+xml"}]}'>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: {} }
+        }
+    </script>
+
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { transition: background-color 0.3s, color 0.3s; -webkit-tap-highlight-color: transparent; }
+        .dark { background-color: #0f172a; color: #f8fafc; color-scheme: dark; }
+        .slide-enter-active, .slide-leave-active { transition: transform 0.3s ease; }
+        .slide-enter-from, .slide-leave-to { transform: translateX(100%); }
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.3s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 antialiased font-sans select-none sm:select-auto">
+    
+    <div id="app" class="min-h-screen pb-24">
+        <!-- HEADER -->
+        <header class="bg-gray-900 border-b-2 border-cyan-500 text-white shadow-lg p-4 sticky top-0 z-40 transition-colors">
+           <div class="max-w-7xl mx-auto flex justify-between items-center">
+               <div class="flex items-center gap-3">
+                   <div class="w-11 h-11 bg-black rounded flex items-center justify-center overflow-hidden shadow-lg border border-gray-800">
+                       <span class="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-cyan-400 tracking-tighter">AD</span>
+                   </div>
+                   <h1 class="text-lg sm:text-xl font-bold tracking-wider hidden sm:block text-gray-400">
+                       TRAVEL MONEY <span class="mx-1">•</span> <span class="text-white font-bold">Automa</span><span class="text-cyan-400 font-bold">Dicas</span>
+                   </h1>
+                   <h1 class="text-xl font-bold tracking-wider sm:hidden">
+                       TMC <span class="text-white text-sm">Automa</span><span class="text-cyan-400 text-sm">Dicas</span>
+                   </h1>
+               </div>
+               
+               <div class="flex gap-2 sm:gap-3 text-sm items-center">
+                   <select v-model="lang" class="bg-gray-800 border border-cyan-500/50 rounded text-white px-2 py-1.5 outline-none cursor-pointer focus:ring-2 focus:ring-cyan-400 transition">
+                       <option value="pt">🇧🇷 PT</option>
+                       <option value="en">🇺🇸 EN</option>
+                   </select>
+                   <select v-model="themeMode" class="bg-gray-800 border border-cyan-500/50 rounded text-white px-2 py-1.5 outline-none cursor-pointer focus:ring-2 focus:ring-cyan-400 transition">
+                       <option value="auto">⏱️ {{ t.themeAuto }}</option>
+                       <option value="light">☀️ {{ t.themeLight }}</option>
+                       <option value="dark">🌙 {{ t.themeDark }}</option>
+                   </select>
+               </div>
+           </div>
+        </header>
+      
+        <main class="max-w-7xl mx-auto p-4 mt-4 space-y-6">
+            
+            <!-- ABAS DE NAVEGAÇÃO -->
+            <div class="flex gap-2 p-1 bg-gray-200 dark:bg-slate-700/60 rounded-lg w-fit shadow-inner">
+                <button @click="showReport = false" :class="!showReport ? 'bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow font-bold' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:dark:text-gray-200'" class="px-5 py-2.5 rounded-md transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-table-list"></i> <span class="hidden sm:inline">{{ t.tabControl }}</span><span class="sm:hidden">Controle</span>
+                </button>
+                <button @click="showReport = true" :class="showReport ? 'bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow font-bold' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 hover:dark:text-gray-200'" class="px-5 py-2.5 rounded-md transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie"></i> <span class="hidden sm:inline">{{ t.tabReport }}</span><span class="sm:hidden">Relatórios</span>
+                </button>
+            </div>
+      
+            <!-- TELA: CONTROLE -->
+            <div v-show="!showReport" class="space-y-6">
+                <!-- Configurações -->
+                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 relative">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">{{ t.origCur }}</label>
+                        <select v-model="origCur" @change="fetchExchangeRate" class="w-full bg-gray-50 dark:bg-slate-700 text-gray-800 dark:text-white border border-gray-200 dark:border-slate-600 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-cyan-500 transition cursor-pointer">
+                            <option v-for="c in currencyList" :key="c.code" :value="c.code">{{ c.flag }} {{ c.code }} - {{ c.name }}</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">{{ t.destCur }}</label>
+                        <select v-model="destCur" @change="fetchExchangeRate" class="w-full bg-gray-50 dark:bg-slate-700 text-gray-800 dark:text-white border border-gray-200 dark:border-slate-600 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-cyan-500 transition cursor-pointer">
+                            <option v-for="c in currencyList" :key="c.code" :value="c.code">{{ c.flag }} {{ c.code }} - {{ c.name }}</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1 flex justify-between">
+                            <span>
+                                {{ t.exchange }}
+                                <i class="fa-solid fa-circle-info ml-1 text-cyan-500" :title="t.exchangeHelp.replace('{dest}', destCur).replace('{orig}', origCur)"></i>
+                            </span>
+                            <button @click="fetchExchangeRate" class="text-cyan-500 hover:text-cyan-600 transition" title="Atualizar taxa com a internet">
+                                <i class="fa-solid fa-rotate" :class="{'fa-spin': isLoadingRate}"></i>
+                            </button>
+                        </label>
+                        <div class="relative">
+                            <input type="number" step="0.0001" v-model="exchangeRate" class="w-full bg-gray-50 dark:bg-slate-700 text-gray-800 dark:text-white border border-gray-200 dark:border-slate-600 rounded-lg p-2.5 pr-8 outline-none focus:ring-2 focus:ring-cyan-500 transition">
+                            <i v-if="isLoadingRate" class="fa-solid fa-spinner fa-spin absolute right-3 top-3 text-cyan-500"></i>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">{{ t.totalBudget.replace('{orig}', origCur) }}</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-2.5 font-bold text-cyan-600 dark:text-cyan-400 opacity-60">{{ origCur }}</span>
+                            <input type="text" inputmode="numeric" v-model="displayTotalBudget" class="w-full bg-cyan-50 dark:bg-cyan-900/20 border border-cyan-200 dark:border-cyan-700 rounded-lg py-2.5 pl-12 pr-3 outline-none focus:ring-2 focus:ring-cyan-500 text-cyan-700 dark:text-cyan-400 font-bold transition">
+                        </div>
+                    </div>
+      
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">{{ t.startDate }}</label>
+                        <input type="date" v-model="startDate" class="w-full bg-gray-50 dark:bg-slate-700 text-gray-800 dark:text-white border border-gray-200 dark:border-slate-600 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-cyan-500 transition cursor-pointer">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 uppercase mb-1">{{ t.endDate }}</label>
+                        <input type="date" v-model="endDate" class="w-full bg-gray-50 dark:bg-slate-700 text-gray-800 dark:text-white border border-gray-200 dark:border-slate-600 rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-cyan-500 transition cursor-pointer">
+                    </div>
+                    
+                    <div class="lg:col-span-2 flex flex-col justify-center bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-lg p-4 shadow-md">
+                        <div class="text-sm text-cyan-100 font-medium">
+                            <i class="fa-regular fa-clock mr-1"></i> {{ duration > 0 ? t.duration.replace('{days}', duration) : t.durationZero }}
+                        </div>
+                        <div class="text-2xl font-black mt-1">
+                            {{ formatMoney(totalBudgetDest, destCur) }}
+                            <span class="text-sm font-normal text-cyan-100 block">{{ t.convertedAmount }}</span>
+                        </div>
+                    </div>
+                </div>
+      
+                <!-- Tabela -->
+                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 overflow-hidden flex flex-col">
+                    <div class="p-4 border-b border-gray-200 dark:border-slate-700 flex flex-col sm:flex-row gap-4 justify-between sm:items-center bg-gray-50 dark:bg-slate-800/80">
+                        <h2 class="font-bold text-lg text-gray-700 dark:text-gray-200">
+                            <i class="fa-solid fa-calendar-days mr-2 text-cyan-500"></i> {{ t.tableTitle }}
+                        </h2>
+                        
+                        <div class="flex gap-2 w-full sm:w-auto">
+                            <button @click="autoFill" class="flex-1 sm:flex-none bg-cyan-100 text-cyan-700 hover:bg-cyan-200 dark:bg-cyan-900/40 dark:text-cyan-400 dark:hover:bg-cyan-800 px-4 py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 shadow-sm">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> <span class="hidden sm:inline">{{ t.autoFillBtn }}</span><span class="sm:hidden">Auto</span>
+                            </button>
+                            <button @click="resetData" class="flex-1 sm:flex-none bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/40 dark:text-red-400 dark:hover:bg-red-800 px-4 py-2 rounded-lg text-sm font-bold transition flex items-center justify-center gap-2 shadow-sm">
+                                <i class="fa-solid fa-trash-can"></i> {{ t.btnReset }}
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm whitespace-nowrap">
+                            <thead class="bg-gray-100 dark:bg-slate-700/50 text-gray-600 dark:text-gray-300">
+                                <tr>
+                                    <th class="p-4 border-b dark:border-slate-600">{{ t.colDay }}</th>
+                                    <th class="p-4 border-b dark:border-slate-600">
+                                        {{ t.colExpected }}<br>
+                                        <span class="text-xs font-normal opacity-70">{{ formatMoney(totals.expected, destCur) }}</span>
+                                    </th>
+                                    <th class="p-4 border-b dark:border-slate-600">
+                                        {{ t.colActual }}<br>
+                                        <span class="text-xs font-normal opacity-70">{{ formatMoney(totals.spent, destCur) }}</span>
+                                    </th>
+                                    <th class="p-4 border-b dark:border-slate-600">
+                                        {{ t.colDiff }}<br>
+                                        <span class="text-xs font-bold" :class="totals.diff >= 0 ? 'text-cyan-500 dark:text-cyan-400' : 'text-red-500 dark:text-red-400'">
+                                            {{ formatMoney(totals.diff, destCur) }}
+                                        </span>
+                                    </th>
+                                    <th class="p-4 border-b dark:border-slate-600">{{ t.colPerc }}</th>
+                                    <th class="p-4 border-b dark:border-slate-600 text-center">{{ t.colActions }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200 dark:divide-slate-700">
+                                <tr v-for="d in dailyStats" :key="d.date" class="hover:bg-gray-50 dark:hover:bg-slate-700/50 transition">
+                                    <td class="p-4 font-medium text-gray-800 dark:text-gray-200">{{ d.label }}</td>
+                                    <td class="p-4 group">
+                                        <div class="flex items-center gap-2">
+                                            <span :class="d.isManual ? 'text-cyan-600 dark:text-cyan-400 font-bold' : 'text-gray-800 dark:text-gray-200'">
+                                                {{ formatMoney(d.expected, destCur) }}
+                                            </span>
+                                            <button @click="setManual(d.date, d.expected)" class="opacity-0 group-hover:opacity-100 sm:opacity-100 text-gray-400 hover:text-cyan-500 transition" :title="t.editManual">
+                                                <i class="fa-solid fa-pen-to-square"></i>
+                                            </button>
+                                            <button v-if="d.isManual" @click="clearManual(d.date)" class="text-red-400 hover:text-red-600 transition" :title="t.clearManual">
+                                                <i class="fa-solid fa-rotate-left"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                    <td class="p-4 font-bold text-gray-800 dark:text-gray-200">
+                                        {{ formatMoney(d.spent, destCur) }}
+                                    </td>
+                                    <td class="p-4 font-bold" :class="d.diff >= 0 ? 'text-cyan-500' : 'text-red-500'">
+                                        {{ d.diff >= 0 ? '+' : '' }}{{ formatMoney(d.diff, destCur) }}
+                                    </td>
+                                    <td class="p-4">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-20 h-2 bg-gray-200 dark:bg-slate-600 rounded-full overflow-hidden">
+                                                <div class="h-full rounded-full transition-all" :class="d.perc > 100 ? 'bg-red-500' : 'bg-cyan-500'" :style="'width: ' + Math.min(d.perc, 100) + '%'"></div>
+                                            </div>
+                                            <span class="text-xs text-gray-500 dark:text-gray-400" :class="{'text-red-500 dark:text-red-400 font-bold': d.perc > 100}">
+                                                {{ d.perc.toFixed(0) }}%
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="p-4 text-center">
+                                        <button @click="openLaunch(d.date, d.label)" class="bg-gray-800 hover:bg-black text-white dark:bg-slate-600 dark:hover:bg-cyan-600 px-3 py-1.5 rounded-lg text-sm shadow transition flex items-center justify-center mx-auto gap-2 w-full sm:w-auto">
+                                            <i class="fa-solid fa-plus"></i> {{ t.btnLaunch }}
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr v-if="dailyStats.length === 0">
+                                    <td colspan="6" class="p-10 text-center text-gray-400 dark:text-gray-500">
+                                        <i class="fa-regular fa-calendar-xmark text-4xl mb-3 block"></i>
+                                        {{ t.noDates }}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+      
+            <!-- TELA: RELATÓRIOS -->
+            <div v-show="showReport" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 border-l-4 border-l-cyan-500 flex items-center gap-4">
+                        <div class="bg-cyan-100 text-cyan-600 dark:bg-cyan-900/50 dark:text-cyan-400 p-4 rounded-full text-2xl">
+                            <i class="fa-solid fa-calendar-day"></i>
+                        </div>
+                        <div>
+                            <div class="text-gray-500 dark:text-gray-400 text-sm font-bold uppercase mb-1">{{ t.reportHighestDay }}</div>
+                            <div class="text-xl font-bold text-gray-800 dark:text-gray-200">
+                                {{ reportData.highestDay.name !== '-' ? formatDateLabel(reportData.highestDay.name) : '-' }}
+                            </div>
+                            <div class="text-lg text-cyan-600 dark:text-cyan-400 font-medium">
+                                {{ formatMoney(reportData.highestDay.val, destCur) }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700 border-l-4 border-l-blue-500 flex items-center gap-4">
+                        <div class="bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400 p-4 rounded-full text-2xl">
+                            <i class="fa-solid fa-tags"></i>
+                        </div>
+                        <div>
+                            <div class="text-gray-500 dark:text-gray-400 text-sm font-bold uppercase mb-1">{{ t.reportHighestCat }}</div>
+                            <div class="text-xl font-bold text-gray-800 dark:text-gray-200">
+                                {{ reportData.highestCat.name }}
+                            </div>
+                            <div class="text-lg text-blue-600 dark:text-blue-400 font-medium">
+                                {{ formatMoney(reportData.highestCat.val, destCur) }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-slate-700">
+                    <h3 class="font-bold text-gray-700 dark:text-gray-200 mb-4 text-lg">
+                        <i class="fa-solid fa-chart-pie text-cyan-500 mr-2"></i> {{ t.reportCategories }}
+                    </h3>
+                    <div class="w-full h-80 relative flex items-center justify-center">
+                        <div v-if="expenses.length === 0" class="text-gray-400 italic">
+                            {{ t.noDataChart }}
+                        </div>
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+      
+        <!-- MODAL DESLIZANTE DE LANÇAMENTOS -->
+        <transition name="fade">
+            <div v-if="activeDate" class="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
+                <div class="absolute inset-0" @click="closeLaunch"></div>
+                <transition name="slide" appear>
+                    <div class="w-full max-w-md bg-white dark:bg-slate-800 h-full shadow-2xl flex flex-col relative z-10 border-l border-cyan-500/20">
+                        <div class="p-5 border-b border-gray-200 dark:border-slate-700 flex justify-between items-center bg-gray-50 dark:bg-slate-900/50">
+                            <h3 class="font-bold text-lg text-gray-800 dark:text-gray-200">
+                                <i class="fa-solid fa-receipt mr-2 text-cyan-600 dark:text-cyan-400"></i> {{ activeDateLabel }}
+                            </h3>
+                            <button @click="closeLaunch" class="text-gray-400 hover:text-red-500 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 w-8 h-8 rounded flex items-center justify-center transition">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="p-6 space-y-4 border-b border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm z-20">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-600 dark:text-gray-400 mb-1">{{ t.modalAmount }}</label>
+                                <div class="relative">
+                                    <span class="absolute left-3 top-3 font-bold text-cyan-600 dark:text-cyan-400 opacity-60">{{ destCur }}</span>
+                                    <input type="text" inputmode="numeric" v-model="displayExpenseAmount" @keyup.enter="saveExpense" class="w-full bg-gray-50 dark:bg-slate-900 text-gray-800 dark:text-white border border-gray-300 dark:border-slate-600 rounded-lg p-3 pl-14 outline-none focus:ring-2 focus:ring-cyan-500 font-black text-xl text-cyan-600 dark:text-cyan-400">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-600 dark:text-gray-400 mb-1">{{ t.modalType }}</label>
+                                <select v-model="expenseCategory" @keyup.enter="saveExpense" class="w-full bg-gray-50 dark:bg-slate-900 text-gray-800 dark:text-white border border-gray-300 dark:border-slate-600 rounded-lg p-3 outline-none focus:ring-2 focus:ring-cyan-500">
+                                    <option v-for="cat in catList" :key="cat" :value="cat">{{ cat }}</option>
+                                </select>
+                            </div>
+                            <button @click="saveExpense" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3.5 rounded-lg shadow-md transition flex justify-center items-center gap-2">
+                                <i class="fa-solid fa-check"></i> {{ t.btnAdd }}
+                            </button>
+                        </div>
+                        
+                        <div class="flex-1 overflow-y-auto p-6 bg-gray-50 dark:bg-slate-900/30">
+                            <h4 class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-4">{{ t.launchHistory }}</h4>
+                            <div v-if="activeDayExpenses.length === 0" class="text-center text-gray-400 dark:text-gray-500 italic mt-10">
+                                <i class="fa-solid fa-face-frown-open text-3xl mb-2 block opacity-50"></i>
+                                {{ t.noLaunch }}
+                            </div>
+                            <ul class="space-y-3">
+                                <li v-for="exp in activeDayExpenses" :key="exp.id" class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm flex justify-between items-center border border-gray-100 dark:border-slate-700 hover:border-cyan-200 transition group">
+                                    <div class="flex items-center gap-4">
+                                        <div class="bg-gray-100 dark:bg-slate-700 text-2xl w-12 h-12 rounded-full flex items-center justify-center">
+                                            {{ exp.category.split(' ')[0] }}
+                                        </div>
+                                        <div>
+                                            <div class="font-black text-gray-800 dark:text-gray-200 text-lg">{{ formatMoney(exp.amount, destCur) }}</div>
+                                            <div class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{ exp.category.substring(exp.category.indexOf(' ') + 1) }}</div>
+                                        </div>
+                                    </div>
+                                    <button @click="deleteExpense(exp.id)" class="text-gray-300 hover:text-red-500 dark:text-gray-600 dark:hover:text-red-400 transition p-2" title="Excluir">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </transition>
+            </div>
+        </transition>
+    </div>
+
+    <!-- SCRIPT DE REGISTRO DO SERVICE WORKER (Para o app funcionar offline e ser instalável) -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                self.addEventListener('install', (e) => self.skipWaiting());
+                self.addEventListener('activate', (e) => self.clients.claim());
+                self.addEventListener('fetch', (e) => {});
+            `;
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+        }
+    </script>
+
+    <script>
+        const currencyData = [
+            { code: 'BRL', flag: '🇧🇷', name: 'Real Brasileiro' },
+            { code: 'USD', flag: '🇺🇸', name: 'Dólar Americano' },
+            { code: 'EUR', flag: '🇪🇺', name: 'Euro' },
+            { code: 'GBP', flag: '🇬🇧', name: 'Libra Esterlina' },
+            { code: 'ARS', flag: '🇦🇷', name: 'Peso Argentino' },
+            { code: 'CLP', flag: '🇨🇱', name: 'Peso Chileno' },
+            { code: 'COP', flag: '🇨🇴', name: 'Peso Colombiano' },
+            { code: 'MXN', flag: '🇲🇽', name: 'Peso Mexicano' },
+            { code: 'UYU', flag: '🇺🇾', name: 'Peso Uruguaio' },
+            { code: 'PYG', flag: '🇵🇾', name: 'Guarani Paraguaio' },
+            { code: 'PEN', flag: '🇵🇪', name: 'Sol Peruano' },
+            { code: 'CAD', flag: '🇨🇦', name: 'Dólar Canadense' },
+            { code: 'AUD', flag: '🇦🇺', name: 'Dólar Australiano' },
+            { code: 'CHF', flag: '🇨🇭', name: 'Franco Suíço' },
+            { code: 'JPY', flag: '🇯🇵', name: 'Iene Japonês' }
+        ];
+
+        const initialCategories = {
+            pt: [
+                "🍔 Almoço", "🍕 Jantar", "☕ Café / Lanche", "🛒 Supermercado", 
+                "🍸 Bebidas / Balada", "✈️ Passagens", "🚗 Uber / Táxi", 
+                "🚇 Transporte Público", "🚘 Aluguel de Carro", "⛽ Combustível / Pedágio", 
+                "🏨 Hotel / Airbnb", "💸 Taxas / Serviços", "🎟️ Atrações / Museus", 
+                "🗺️ Passeios / Guias", "🎭 Shows / Eventos", "🛍️ Roupas / Acessórios", 
+                "💻 Eletrônicos", "🎁 Lembrancinhas", "🍾 Free Shop", "🛡️ Seguro Viagem", 
+                "📶 Chip / Internet", "🧺 Lavanderia", "💊 Imprevistos / Farmácia"
+            ],
+            en: [
+                "🍔 Lunch", "🍕 Dinner", "☕ Coffee / Snack", "🛒 Supermarket", 
+                "🍸 Drinks / Nightclub", "✈️ Flights", "🚗 Uber / Taxi", 
+                "🚇 Public Transport", "🚘 Car Rental", "⛽ Fuel / Toll", 
+                "🏨 Hotel / Airbnb", "💸 Fees / Services", "🎟️ Attractions / Museums", 
+                "🗺️ Tours / Guides", "🎭 Shows / Events", "🛍️ Clothes / Accessories", 
+                "💻 Electronics", "🎁 Souvenirs", "🍾 Duty Free", "🛡️ Travel Insurance", 
+                "📶 SIM Card / Internet", "🧺 Laundry", "💊 Emergency / Pharmacy"
+            ]
+        };
+
+        const i18n = {
+            pt: {
+                themeAuto: "Auto", themeLight: "Claro", themeDark: "Escuro",
+                tabControl: "Controle de Viagem", tabReport: "Painel de Relatórios",
+                origCur: "Sua Moeda", destCur: "Moeda do Destino",
+                exchange: "Taxa de Câmbio", exchangeHelp: "Custo de 1 {dest} convertido para {orig}.",
+                totalBudget: "Dinheiro a levar ({orig})",
+                startDate: "Data Inicial", endDate: "Data Final",
+                duration: "Duração: {days} dias", durationZero: "Selecione as datas",
+                convertedAmount: "Você terá no destino:",
+                tableTitle: "Tabela de Lançamentos e Previsão Diária",
+                autoFillBtn: "Preencher Automático", btnReset: "Zerar Tudo",
+                resetConfirm: "⚠️ ATENÇÃO: Tem certeza que deseja apagar todos os lançamentos e configurações? Isso começará uma viagem do zero e não pode ser desfeito.",
+                colDay: "Dia", colExpected: "Previsto", colActual: "Gasto Real", colDiff: "Diferença", colPerc: "% Consumida", colActions: "Ações",
+                btnLaunch: "Lançar",
+                noDates: "Selecione as datas inicial e final para visualizar sua tabela de planejamento.",
+                manualPrompt: "Digite o valor previsto manual para este dia (em moeda de destino):",
+                editManual: "Alterar valor previsto", clearManual: "Voltar para cálculo automático",
+                modalAmount: "Valor do Gasto", modalType: "Categoria",
+                btnAdd: "Salvar Despesa", launchHistory: "Histórico do Dia", noLaunch: "Nenhum lançamento registrado neste dia.",
+                reportHighestDay: "Dia de maior gasto", reportHighestCat: "Maior gasto (Categoria)",
+                reportCategories: "Despesas por Categoria", noDataChart: "Adicione despesas para ver o gráfico.",
+            },
+            en: {
+                themeAuto: "Auto", themeLight: "Light", themeDark: "Dark",
+                tabControl: "Trip Control", tabReport: "Reports Dashboard",
+                origCur: "Your Currency", destCur: "Dest. Currency",
+                exchange: "Exchange Rate", exchangeHelp: "Cost of 1 {dest} converted to {orig}.",
+                totalBudget: "Total Budget ({orig})",
+                startDate: "Start Date", endDate: "End Date",
+                duration: "Duration: {days} days", durationZero: "Select dates",
+                convertedAmount: "You'll have in destination:",
+                tableTitle: "Daily Forecast & Expenses Tracking",
+                autoFillBtn: "Auto Fill", btnReset: "Reset All",
+                resetConfirm: "⚠️ WARNING: Are you sure you want to delete all expenses and settings? This will start a new trip and cannot be undone.",
+                colDay: "Day", colExpected: "Expected", colActual: "Actual Spent", colDiff: "Difference", colPerc: "% Used", colActions: "Actions",
+                btnLaunch: "Expenses",
+                noDates: "Select start and end dates to display your planning table.",
+                manualPrompt: "Enter the manual expected value for this day (in destination currency):",
+                editManual: "Change expected value", clearManual: "Revert to automatic calculation",
+                modalAmount: "Expense Amount", modalType: "Category",
+                btnAdd: "Save Expense", launchHistory: "History of the day", noLaunch: "No expenses recorded on this day.",
+                reportHighestDay: "Highest spending day", reportHighestCat: "Highest spending category",
+                reportCategories: "Expenses by Category", noDataChart: "Add expenses to generate chart data.",
+            }
+        };
+
+        const app = Vue.createApp({
+            data() {
+                return {
+                    lang: 'pt',
+                    themeMode: 'auto',
+                    showReport: false,
+                    chartInstance: null,
+                    currencyList: currencyData,
+                    isLoadingRate: false,
+                    
+                    origCur: 'BRL',
+                    destCur: 'USD',
+                    exchangeRate: 5.45,
+                    totalBudgetOrig: 10000,
+                    startDate: '',
+                    endDate: '',
+                    
+                    manualDays: {}, 
+                    expenses: [], 
+                    
+                    activeDate: null,
+                    activeDateLabel: '',
+                    expenseAmountRaw: 0,
+                    expenseCategory: ''
+                };
+            },
+            computed: {
+                t() { return i18n[this.lang]; },
+                catList() { return initialCategories[this.lang]; },
+                
+                displayTotalBudget: {
+                    get() {
+                        if (this.totalBudgetOrig === 0) return "0,00";
+                        return this.totalBudgetOrig.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    },
+                    set(val) {
+                        let digits = val.replace(/\D/g, '');
+                        if (!digits) { this.totalBudgetOrig = 0; return; }
+                        this.totalBudgetOrig = parseInt(digits, 10) / 100;
+                    }
+                },
+                
+                displayExpenseAmount: {
+                    get() {
+                        if (this.expenseAmountRaw === 0) return "";
+                        return this.expenseAmountRaw.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    },
+                    set(val) {
+                        let digits = val.replace(/\D/g, '');
+                        if (!digits) { this.expenseAmountRaw = 0; return; }
+                        this.expenseAmountRaw = parseInt(digits, 10) / 100;
+                    }
+                },
+                
+                dates() {
+                    if (!this.startDate || !this.endDate || this.startDate > this.endDate) return [];
+                    const d = [];
+                    let curr = new Date(this.startDate + 'T12:00:00');
+                    let end = new Date(this.endDate + 'T12:00:00');
+                    while (curr <= end) {
+                        d.push(curr.toISOString().split('T')[0]);
+                        curr.setDate(curr.getDate() + 1);
+                    }
+                    return d;
+                },
+                duration() { return this.dates.length; },
+                
+                totalBudgetDest() {
+                    return this.exchangeRate > 0 ? (this.totalBudgetOrig / this.exchangeRate) : 0;
+                },
+                
+                dailyStats() {
+                    let currentBudget = this.totalBudgetDest;
+                    let daysRemaining = this.dates.length;
+                    const now = new Date();
+                    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+                    let result = [];
+                    for (let i = 0; i < this.dates.length; i++) {
+                        let dateStr = this.dates[i];
+                        let dayExpenses = this.expenses.filter(e => e.date === dateStr);
+                        let spent = dayExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
+                        
+                        let isManual = this.manualDays[dateStr] !== undefined;
+                        let expected = isManual ? this.manualDays[dateStr] : (daysRemaining > 0 ? currentBudget / daysRemaining : 0);
+                        let diff = expected - spent;
+                        let perc = expected > 0 ? (spent / expected) * 100 : (spent > 0 ? 100 : 0);
+                        
+                        result.push({
+                            date: dateStr, label: this.formatDateLabel(dateStr, i + 1),
+                            expected: expected, spent: spent, diff: diff, perc: perc, isManual: isManual
+                        });
+                        
+                        let isPast = dateStr < todayStr;
+                        if (isPast || spent > 0) {
+                            currentBudget -= spent; 
+                        } else {
+                            currentBudget -= expected; 
+                        }
+                        daysRemaining--;
+                    }
+                    return result;
+                },
+                
+                totals() {
+                    return this.dailyStats.reduce((acc, curr) => {
+                        acc.expected += curr.expected; acc.spent += curr.spent; acc.diff += curr.diff;
+                        return acc;
+                    }, { expected: 0, spent: 0, diff: 0 });
+                },
+
+                activeDayExpenses() {
+                    return this.expenses.filter(e => e.date === this.activeDate).sort((a, b) => b.id - a.id);
+                },
+
+                reportData() {
+                    let cats = {}; let days = {};
+                    let highestCat = { name: '-', val: 0 }; let highestDay = { name: '-', val: 0 };
+                    
+                    this.expenses.forEach(e => {
+                        cats[e.category] = (cats[e.category] || 0) + e.amount;
+                        days[e.date] = (days[e.date] || 0) + e.amount;
+                    });
+                    
+                    for (let c in cats) { if (cats[c] > highestCat.val) highestCat = { name: c, val: cats[c] }; }
+                    for (let d in days) { if (days[d] > highestDay.val) highestDay = { name: d, val: days[d] }; }
+                    
+                    return { categoryMap: cats, highestCat, highestDay };
+                }
+            },
+            watch: {
+                themeMode() { this.applyTheme(); },
+                showReport(val) { if (val) this.$nextTick(() => this.renderChart()); },
+                expenses: { deep: true, handler() { if (this.showReport) this.renderChart(); } },
+                $data: {
+                    deep: true,
+                    handler() {
+                        const state = {
+                            lang: this.lang, themeMode: this.themeMode,
+                            origCur: this.origCur, destCur: this.destCur, exchangeRate: this.exchangeRate,
+                            totalBudgetOrig: this.totalBudgetOrig, startDate: this.startDate, endDate: this.endDate,
+                            manualDays: this.manualDays, expenses: this.expenses
+                        };
+                        localStorage.setItem('tmc_state', JSON.stringify(state));
+                    }
+                }
+            },
+            methods: {
+                resetData() {
+                    if(confirm(this.t.resetConfirm)) {
+                        this.expenses = [];
+                        this.manualDays = {};
+                        this.totalBudgetOrig = 10000;
+                        const d = new Date();
+                        this.startDate = d.toISOString().split('T')[0];
+                        d.setDate(d.getDate() + 4);
+                        this.endDate = d.toISOString().split('T')[0];
+                        this.fetchExchangeRate();
+                        localStorage.removeItem('tmc_state');
+                        this.showReport = false;
+                    }
+                },
+                
+                async fetchExchangeRate() {
+                    if (!this.origCur || !this.destCur) return;
+                    if (this.origCur === this.destCur) { this.exchangeRate = 1; return; }
+                    this.isLoadingRate = true;
+                    try {
+                        const res = await fetch(`https://open.er-api.com/v6/latest/${this.destCur}`);
+                        const data = await res.json();
+                        if (data && data.rates && data.rates[this.origCur]) {
+                            this.exchangeRate = parseFloat(data.rates[this.origCur].toFixed(4));
+                        }
+                    } catch (e) {
+                        console.error("Erro ao puxar câmbio", e);
+                    } finally {
+                        this.isLoadingRate = false;
+                    }
+                },
+                
+                formatMoney(val, currency) {
+                    return new Intl.NumberFormat(this.lang === 'pt' ? 'pt-BR' : 'en-US', {
+                        style: 'currency', currency: currency || 'USD'
+                    }).format(val || 0);
+                },
+                
+                formatDateLabel(dateStr, dayIndex = null) {
+                    let dateObj = new Date(dateStr + 'T12:00:00');
+                    let weekDay = dateObj.toLocaleDateString(this.lang === 'pt' ? 'pt-BR' : 'en-US', { weekday: 'short' });
+                    let dayMonth = dateObj.toLocaleDateString(this.lang === 'pt' ? 'pt-BR' : 'en-US', { day: '2-digit', month: '2-digit' });
+                    weekDay = weekDay.charAt(0).toUpperCase() + weekDay.slice(1);
+                    return dayIndex ? `${this.t.colDay} ${dayIndex} • ${dayMonth} (${weekDay})` : `${dayMonth} (${weekDay})`;
+                },
+
+                applyTheme() {
+                    let isDark = false;
+                    if (this.themeMode === 'auto') {
+                        const h = new Date().getHours();
+                        isDark = (h >= 18 || h < 5);
+                    } else {
+                        isDark = this.themeMode === 'dark';
+                    }
+                    if (isDark) { document.documentElement.classList.add('dark'); } 
+                    else { document.documentElement.classList.remove('dark'); }
+                    if (this.showReport) this.renderChart();
+                },
+
+                setManual(dateStr, currentVal) {
+                    let val = prompt(this.t.manualPrompt, currentVal.toFixed(2));
+                    if (val !== null) {
+                        let parsed = parseFloat(val.replace(',', '.'));
+                        if (!isNaN(parsed) && parsed >= 0) { this.manualDays[dateStr] = parsed; }
+                    }
+                },
+
+                clearManual(dateStr) { delete this.manualDays[dateStr]; },
+
+                autoFill() {
+                    if (confirm(this.lang === 'pt' ? 'Deseja redistribuir automaticamente os valores de todos os dias?' : 'Do you want to automatically redistribute the expected values for all days?')) {
+                        this.manualDays = {};
+                    }
+                },
+
+                openLaunch(dateStr, label) {
+                    this.activeDate = dateStr;
+                    this.activeDateLabel = label;
+                    this.expenseAmountRaw = 0;
+                    this.expenseCategory = this.catList[0];
+                    document.body.style.overflow = 'hidden';
+                },
+
+                closeLaunch() {
+                    this.activeDate = null;
+                    document.body.style.overflow = '';
+                },
+
+                saveExpense() {
+                    let amt = this.expenseAmountRaw;
+                    if (!amt || amt <= 0) return;
+                    this.expenses.push({ id: Date.now(), date: this.activeDate, amount: amt, category: this.expenseCategory });
+                    this.expenseAmountRaw = 0; 
+                },
+
+                deleteExpense(id) { this.expenses = this.expenses.filter(e => e.id !== id); },
+
+                renderChart() {
+                    if (this.chartInstance) this.chartInstance.destroy();
+                    const canvas = document.getElementById('expenseChart');
+                    if (!canvas) return;
+                    
+                    const ctx = canvas.getContext('2d');
+                    const data = this.reportData.categoryMap;
+                    const isDark = document.documentElement.classList.contains('dark');
+                    const textColor = isDark ? '#e2e8f0' : '#475569';
+                    
+                    if (Object.keys(data).length === 0) return;
+
+                    this.chartInstance = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: Object.keys(data),
+                            datasets: [{
+                                data: Object.values(data),
+                                backgroundColor: ['#06b6d4', '#2563eb', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f43f5e', '#84cc16', '#6366f1'],
+                                borderWidth: isDark ? 2 : 1, borderColor: isDark ? '#0f172a' : '#ffffff'
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: { legend: { position: window.innerWidth < 768 ? 'bottom' : 'right', labels: { color: textColor, padding: 15, font: { family: 'Inter, sans-serif' } } } }
+                        }
+                    });
+                }
+            },
+            mounted() {
+                const saved = localStorage.getItem('tmc_state');
+                if (saved) {
+                    try {
+                        const s = JSON.parse(saved);
+                        Object.keys(s).forEach(k => { if (this[k] !== undefined) this[k] = s[k]; });
+                    } catch (e) { console.error("Erro ao ler localStorage"); }
+                }
+
+                if (!this.startDate) {
+                    const d = new Date();
+                    this.startDate = d.toISOString().split('T')[0];
+                    d.setDate(d.getDate() + 4);
+                    this.endDate = d.toISOString().split('T')[0];
+                }
+                
+                if (!saved) { this.fetchExchangeRate(); }
+
+                this.applyTheme();
+                setInterval(() => { if (this.themeMode === 'auto') this.applyTheme(); }, 60000);
+                window.addEventListener('resize', () => { if (this.showReport) this.renderChart(); });
+            }
+        });
+
+        app.mount('#app');
+    </script>
+</body>
+</html>
